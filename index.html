@@ -544,6 +544,7 @@ nav button.on:after{background:#fff;opacity:.9}
   <button data-tab="exam">③ 闭卷考<small>本章抽选 · 自动判</small></button>
   <button data-tab="review">④ 隔天复<small>间隔重复</small></button>
   <button data-tab="weekly">⑤ 周复盘<small>元认知校准</small></button>
+  <button data-tab="data">数据<small>备份导出 · 恢复</small></button>
 </nav>
 
 <!-- ============ 期末冲刺刷（整站题库迁入，置顶） ============ -->
@@ -604,7 +605,13 @@ nav button.on:after{background:#fff;opacity:.9}
   <div id="weeklyBox"></div>
 </div>
 
-<footer>毛概站 · 零依赖单文件，双击即用 · 学习进度保存在本浏览器<span class="foot-note">视觉为原创抽象设计，未使用党旗、国旗、国徽等官方标志标准图样 · Alt + 1~6 快速切换页签</span></footer>
+<!-- ============ 数据备份与恢复 ============ -->
+<div class="pane" id="pane-data">
+  <div class="stepbar"><b>数据 · 备份与恢复</b><span>学习进度只存在本浏览器。换电脑 / 换浏览器 / 清理浏览器数据前，先导出备份；回来后导入即可恢复。</span></div>
+  <div id="dataBox"></div>
+</div>
+
+<footer>毛概站 · 零依赖单文件，双击即用 · 学习进度保存在本浏览器<span class="foot-note">视觉为原创抽象设计，未使用党旗、国旗、国徽等官方标志标准图样 · Alt + 1~7 快速切换页签</span></footer>
 </div>
 <div class="toast" id="toast"></div>
 <button class="to-top" id="toTop" aria-label="回到顶部" title="回到顶部">↑</button>
@@ -1031,7 +1038,7 @@ function updateStats(){
   $("#stRate").textContent=done? Math.round(right/done*100)+"%":"—";
   $("#rushStat").textContent="已判 "+done+" / "+DATA.questions.length+"　答对 "+right+"　正确率 "+(done?Math.round(right/done*100)+"%":"—");
 }
-var TABS=["rush","skeleton","flesh","exam","review","weekly"];
+var TABS=["rush","skeleton","flesh","exam","review","weekly","data"];
 function switchTab(t){
   document.querySelectorAll("#nav button").forEach(function(b){ b.classList.toggle("on", b.dataset.tab===t); });
   document.querySelectorAll(".pane").forEach(function(p){ p.classList.toggle("on", p.id==="pane-"+t); });
@@ -1041,9 +1048,108 @@ function switchTab(t){
   if(t==="exam") renderExam();
   if(t==="review") renderReview();
   if(t==="weekly") renderWeekly();
+  if(t==="data") renderData();
   updateStats();
   try{ history.replaceState(null,"","#"+t); }catch(e){}
 }
+/* ===== MG_DATA_IO_V1_START 数据备份与恢复 ===== */
+var MG_FIELDS=["submitted","cards","passed","feyn","weekly","learned","open"];
+function mgExportPack(){
+  var p;
+  try { p = JSON.parse(JSON.stringify(ST)); } catch(e){ p = {}; }
+  if (!p || typeof p !== "object" || Array.isArray(p)) p = {};
+  p.__site = LS;   /* wb-mg-v1，与总站全站备份 key 一致 */
+  p.__v = 1;
+  return p;
+}
+function mgDownload(name, content){
+  try {
+    var b = new Blob([content], {type:"application/json;charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ try { URL.revokeObjectURL(a.href); } catch(e){} }, 0);
+  } catch(e){ toast("当前浏览器无法下载备份，请检查浏览器设置"); }
+}
+function mgExport(){
+  mgDownload("毛概-学习数据-"+todayStr()+".json", JSON.stringify(mgExportPack(), null, 2));
+  toast("已导出 JSON 备份");
+}
+function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function mgImportReadText(text){
+  var o;
+  try { o = JSON.parse(text); } catch(e){ toast("这不是有效的 JSON 备份文件"); return; }
+  if (!o || typeof o !== "object" || Array.isArray(o)) { toast("这不是有效的 JSON 备份文件"); return; }
+  /* 兼容总站全站备份：{wbBackup:"v1", sites:{"wb-mg-v1": "..."}} */
+  if (o.wbBackup === "v1") {
+    var rec = o.sites && o.sites[LS];
+    if (rec == null) { toast("全站备份里没有毛概站的记录"); return; }
+    mgImportReadText(typeof rec === "string" ? rec : JSON.stringify(rec));
+    return;
+  }
+  if (o.__site && o.__site !== LS) { toast("这是另一门课程的记录，请到对应课程站导入"); return; }
+  var out = {}, seen = 0, i, n;
+  for (i = 0; i < MG_FIELDS.length; i++) {
+    n = MG_FIELDS[i];
+    if (Object.prototype.hasOwnProperty.call(o, n) && o[n] && typeof o[n] === "object" && !Array.isArray(o[n])) {
+      out[n] = o[n]; seen++;
+    } else {
+      out[n] = {};
+    }
+  }
+  if (seen < 1) { toast("这份文件里没有毛概站的学习记录"); return; }
+  if (!confirm("导入会替换毛概站当前的学习记录，确定继续吗？\n建议先点「导出全部数据」保留一份当前记录。")) return;
+  ST = out;
+  /* 补齐可能缺失的默认字段 */
+  if(!ST.submitted) ST.submitted={}; if(!ST.cards) ST.cards={};
+  if(!ST.passed) ST.passed={}; if(!ST.feyn) ST.feyn={};
+  if(!ST.weekly) ST.weekly={}; if(!ST.learned) ST.learned={};
+  if(!ST.open) ST.open={};
+  try { save(); } catch(e){}
+  try { renderData(); updateStats(); } catch(e){}
+  toast("备份已导入，共恢复 " + seen + " 类记录");
+}
+function mgImportPick(){
+  try {
+    var inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = ".json,application/json";
+    inp.onchange = function(){
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      if (f.size > 8 * 1024 * 1024) { toast("文件过大，请选择本网站导出的 JSON 备份"); return; }
+      var r = new FileReader();
+      r.onload = function(){ mgImportReadText(String(r.result || "")); };
+      r.onerror = function(){ toast("文件读取失败，请重试"); };
+      try { r.readAsText(f, "utf-8"); } catch(e){ toast("文件读取失败，请重试"); }
+    };
+    inp.click();
+  } catch(e){ toast("无法打开文件选择窗口"); }
+}
+function mgClear(){
+  if(!confirm("清空毛概站全部学习数据？此操作不可恢复，建议先导出备份。")) return;
+  ST = {submitted:{},cards:{},passed:{},feyn:{},weekly:{},learned:{},open:{}};
+  save(); renderData(); updateStats(); toast("已清空");
+}
+function renderData(){
+  var box = document.getElementById("dataBox");
+  if(!box) return;
+  var done = Object.keys(ST.submitted||{}).length;
+  var passed = Object.keys(ST.passed||{}).length;
+  var learned = Object.keys(ST.learned||{}).length;
+  var h = [];
+  h.push('<div class="card"><h2>数据与备份</h2>');
+  h.push('<div class="row" style="margin:10px 0;flex-wrap:wrap">');
+  h.push('<button class="btn" onclick="mgExport()">导出全部数据（JSON）</button>');
+  h.push('<button class="btn sub" onclick="mgImportPick()">导入备份（JSON）</button>');
+  h.push('<button class="btn gho" onclick="mgClear()">清空重来</button>');
+  h.push('</div>');
+  h.push('<div class="mini">已判题 '+done+' · 已过知识卡 '+passed+' · 已学章 '+learned+'。导出文件可存到网盘 / U 盘；换设备后在这里导入，或到总站导入「全站备份」也能恢复本站数据。</div>');
+  h.push('</div>');
+  box.innerHTML = h.join("");
+}
+/* ===== MG_DATA_IO_V1_END ===== */
+
 document.querySelectorAll("#nav button").forEach(function(b){ b.onclick=function(){ switchTab(b.dataset.tab); window.scrollTo(0,0); }; });
 document.querySelectorAll("[data-go]").forEach(function(e){ e.onclick=function(){ switchTab(e.dataset.go); window.scrollTo(0,0); }; });
 document.querySelectorAll("[data-all]").forEach(function(e){ e.onclick=function(){
@@ -1178,12 +1284,12 @@ if(location.hash){ var t=location.hash.replace("#",""); if(TABS.indexOf(t)>=0) s
     setTimeout(function(){ if(sp.parentNode) sp.parentNode.removeChild(sp); }, 650);
   });
 
-  /* Alt + 1~6 快速切页签，输入框内不触发 */
-  var TABS = ['rush','skeleton','flesh','exam','review','weekly'];
+  /* Alt + 1~7 快速切页签，输入框内不触发 */
+  var TABS = ['rush','skeleton','flesh','exam','review','weekly','data'];
   document.addEventListener('keydown', function(e){
     if(!e.altKey) return;
     var k = parseInt(e.key,10);
-    if(k >= 1 && k <= 6){
+    if(k >= 1 && k <= 7){
       e.preventDefault();
       window.switchTab(TABS[k-1]);
       window.scrollTo(0,0);
