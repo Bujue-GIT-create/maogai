@@ -465,6 +465,22 @@ nav button.on:after{background:#fff;opacity:.9}
   transform:skewX(-24deg);pointer-events:none;z-index:1}
 .card:hover:before,.chap:hover:before{animation:dbSweep .85s ease-out}
 @keyframes dbSweep{to{left:130%}}
+
+/* ===== 名词解释：可点词 + 浮层 ===== */
+.term{color:var(--ac);border-bottom:1px dashed var(--ac-line);cursor:pointer;padding:0 1px;border-radius:3px;transition:.12s}
+.term:hover{background:var(--ac-soft)}
+.term-mask{position:fixed;inset:0;background:rgba(46,43,38,.32);z-index:90;display:none}
+.term-pop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:78vh;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:20px 22px;z-index:100;display:none;box-shadow:0 18px 50px rgba(46,43,38,.22)}
+.term-pop h3{margin:0;font-size:19px;color:#7d201c}
+.term-pop .def{font-size:15px;margin-top:12px;line-height:1.9;color:var(--tx)}
+.term-pop .anal{margin-top:12px;font-size:14.5px;line-height:1.9;color:var(--tx2);background:var(--am-soft);border-radius:12px;padding:11px 14px;border-left:4px solid var(--gold)}
+.term-pop .anal b{color:var(--am)}
+.term-card{background:var(--card2);border:1px solid var(--bd);border-radius:13px;padding:13px 15px;margin-bottom:10px;cursor:pointer;transition:.12s}
+.term-card:hover{border-color:var(--ac-line);background:var(--ac-soft)}
+.term-card .nm{font-weight:600;font-size:15px;color:#7d201c}
+.term-card .ds{font-size:13.5px;color:var(--tx2);margin-top:3px}
+.term-cat{background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:6px 14px;font-size:13.5px;cursor:pointer;color:var(--tx2)}
+.term-cat.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 </style>
 </head>
 <body>
@@ -545,6 +561,7 @@ nav button.on:after{background:#fff;opacity:.9}
   <button data-tab="review">④ 隔天复<small>间隔重复</small></button>
   <button data-tab="weekly">⑤ 周复盘<small>元认知校准</small></button>
   <button data-tab="data">数据<small>备份导出 · 恢复</small></button>
+  <button data-tab="terms">名词表<small>专有名词 · 点开就懂</small></button>
 </nav>
 
 <!-- ============ 期末冲刺刷（整站题库迁入，置顶） ============ -->
@@ -611,8 +628,16 @@ nav button.on:after{background:#fff;opacity:.9}
   <div id="dataBox"></div>
 </div>
 
-<footer>毛概站 · 零依赖单文件，双击即用 · 学习进度保存在本浏览器<span class="foot-note">视觉为原创抽象设计，未使用党旗、国旗、国徽等官方标志标准图样 · Alt + 1~7 快速切换页签</span></footer>
+<!-- ============ 专有名词表 ============ -->
+<div class="pane" id="pane-terms">
+  <div class="stepbar"><b>名词表 · 点开就懂</b><span>文中带红色虚线的词都能点开看解释。这里按分类筛、按名字搜。</span></div>
+  <div id="termBox"></div>
 </div>
+
+<footer>毛概站 · 零依赖单文件，双击即用 · 学习进度保存在本浏览器<span class="foot-note">视觉为原创抽象设计，未使用党旗、国旗、国徽等官方标志标准图样 · Alt + 1~8 快速切换页签</span></footer>
+</div>
+<div class="term-mask" id="termMask" onclick="closeTerm()"></div>
+<div class="term-pop" id="termPop"></div>
 <div class="toast" id="toast"></div>
 <button class="to-top" id="toTop" aria-label="回到顶部" title="回到顶部">↑</button>
 
@@ -641,6 +666,153 @@ if(!ST.open) ST.open={};             /* 各页签章节展开状态 */
 
 var $ = s => document.querySelector(s);
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+/* ===== MG_TERMS_V1_START 专有名词解释（点词即看：定义 + 比喻） ===== */
+var MG_TERMS = {
+  "马克思主义中国化时代化":{g:"导论·总论",d:"把马克思主义基本原理同中国具体实际相结合、同中华优秀传统文化相结合，并随着时代和实践发展不断推进理论创新。",a:"把外来的先进工具改造成适合本国土壤、能解决当下问题的趁手家伙。"},
+  "两个结合":{g:"导论·总论",d:"把马克思主义基本原理同中国具体实际相结合、同中华优秀传统文化相结合，是推进马克思主义中国化时代化的根本途径。",a:"一把钥匙配两把锁：既要开现实问题的锁，也要开文化传统的锁。"},
+  "六个必须坚持":{g:"导论·总论",d:"党的二十大概括的继续推进理论创新的科学方法：必须坚持人民至上、自信自立、守正创新、问题导向、系统观念、胸怀天下。",a:"理论创新的六条操作守则，告诉你创新站在谁一边、从哪儿下手、看多远。"},
+  "中国特色社会主义理论体系":{g:"导论·总论",d:"包括邓小平理论、'三个代表'重要思想、科学发展观、习近平新时代中国特色社会主义思想，不包括毛泽东思想。",a:"一条接力赛跑道上的四棒，毛泽东思想在跑道之外单独领跑。"},
+  "一脉相承又与时俱进":{g:"导论·总论",d:"马克思主义中国化时代化各理论成果之间的关系：基本立场观点方法一脉相承，又随时代和实践不断创新发展。",a:"同一条河，源头不变，河道一直在往前延伸。"},
+  "毛泽东思想":{g:"毛泽东思想",d:"马克思列宁主义在中国的运用和发展，是被实践证明了的关于中国革命和建设的正确理论原则和经验总结，是马克思主义中国化时代化的第一个重大理论成果。",a:"把马列主义的种子种进中国土壤，长出的第一棵大树。"},
+  "活的灵魂":{g:"毛泽东思想",d:"贯穿于毛泽东思想各个组成部分的立场、观点和方法，包括实事求是、群众路线、独立自主三个基本方面。",a:"一棵大树的根系：枝干可以修剪，根坏了树就活不成。"},
+  "实事求是":{g:"毛泽东思想",d:"一切从实际出发，理论联系实际，坚持在实践中检验真理和发展真理，是毛泽东思想的精髓。",a:"先看地上有什么牌，再决定怎么出牌，不按想当然出。"},
+  "群众路线":{g:"毛泽东思想",d:"一切为了群众，一切依靠群众，从群众中来，到群众中去，是党的根本工作路线。",a:"先听大家怎么说，整理成办法，再拿回去让大家用。"},
+  "独立自主":{g:"毛泽东思想",d:"把立足点放在依靠自己力量的基础上，坚持从本国实际出发，自主决定本国事务。",a:"自家的门自己守，路自己走，别人的经验只作参考。"},
+  "新民主主义革命":{g:"毛泽东思想",d:"无产阶级领导的、人民大众的、反对帝国主义、封建主义和官僚资本主义的革命，是世界无产阶级社会主义革命的一部分。",a:"由先进阶级带头的、全社会一起参与的反压迫大联合。"},
+  "新民主主义革命总路线":{g:"毛泽东思想",d:"无产阶级领导的，人民大众的，反对帝国主义、封建主义和官僚资本主义的革命。",a:"一句话说清谁带头、谁参加、打谁。"},
+  "三大法宝":{g:"毛泽东思想",d:"统一战线、武装斗争、党的建设，是中国共产党在中国革命中战胜敌人的三个法宝。",a:"革命的三件兵器：拉朋友、拿枪杆、练内功。"},
+  "统一战线":{g:"毛泽东思想",d:"无产阶级政党为争取同盟者、孤立主要敌人而结成的政治联盟，是三大法宝之一。",a:"把能团结的人都团结过来，把对手缩到最小。"},
+  "武装斗争":{g:"毛泽东思想",d:"以革命武装反对反革命武装，是中国革命的主要斗争形式，是三大法宝之一。",a:"枪杆子里出政权，自己的队伍才是硬底气。"},
+  "党的建设":{g:"毛泽东思想",d:"党为保持先进性、提高战斗力而进行的自身建设，是三大法宝之一。",a:"想打赢仗，先把自己这支队伍练硬。"},
+  "农村包围城市":{g:"毛泽东思想",d:"中国革命道路：先在农村建立根据地，开展土地革命和武装斗争，逐步夺取全国政权。",a:"不硬攻大城市，先占山头、扎根基，最后合围中心城市。"},
+  "土地革命":{g:"毛泽东思想",d:"中国共产党在农村根据地废除封建土地所有制、实行耕者有其田的革命措施。",a:"把地主的地分给种地的人，让农民真正站到革命这边。"},
+  "官僚资本主义":{g:"毛泽东思想",d:"与反动政权结合、依靠政治特权垄断经济的资本主义，是新民主主义革命的对象之一。",a:"仗着权力做生意的官商，既是竞争者也是革命对象。"},
+  "民族资产阶级":{g:"毛泽东思想",d:"同帝国主义和封建主义联系较少、具有两面性的中等资产阶级，是新民主主义革命可以联合的力量。",a:"既想独立发展又怕得罪人，是可以争取的中间派。"},
+  "过渡时期总路线":{g:"社会主义改造",d:"从新中国成立到社会主义改造基本完成，逐步实现国家的社会主义工业化，并逐步实现对农业、手工业和资本主义工商业的社会主义改造。",a:"一边建工厂，一边把三种旧产业改造成新体制。"},
+  "一化三改":{g:"社会主义改造",d:"过渡时期总路线的简称：一化指社会主义工业化，三改指对农业、手工业和资本主义工商业的社会主义改造。",a:"一个目标加三场改造，一起把国家推入社会主义。"},
+  "社会主义改造":{g:"社会主义改造",d:"把生产资料私有制转变为社会主义公有制的社会变革，包括对农业、手工业和资本主义工商业的改造。",a:"把各家各户的改成大家共有的，建立新制度的经济基础。"},
+  "公私合营":{g:"社会主义改造",d:"社会主义国家和资本家共同经营企业、公方占领导地位的国家资本主义形式，是对资本主义工商业改造的高级形式。",a:"国家和资本家合开公司，公家说了算，逐步转为全民所有。"},
+  "和平赎买":{g:"社会主义改造",d:"国家对资本主义工商业采取有偿办法逐步将私有制转变为全民所有制，是中国社会主义改造的创举。",a:"不没收、不硬抢，用补偿的方式平稳地把企业接过来。"},
+  "社会主义基本制度":{g:"社会主义改造",d:"以生产资料公有制为基础的经济制度以及与之配套的政治制度，1956年社会主义改造基本完成后在中国确立。",a:"国家的底层规则换成社会主义版本，从此制度定型。"},
+  "社会主义初级阶段":{g:"邓小平理论",d:"中国底子薄、人口多，处于并将长期处于社会主义初级阶段：已经是社会主义社会，但还不发达。",a:"已经上了社会主义这条船，但还在浅水区，得慢慢往前开。"},
+  "社会主义本质":{g:"邓小平理论",d:"解放生产力，发展生产力，消灭剥削，消除两极分化，最终达到共同富裕。",a:"既要把蛋糕做大，也要把蛋糕分匀，最后大家共同过好。"},
+  "改革开放":{g:"邓小平理论",d:"1978年十一届三中全会开启的对内搞活经济、对外实行开放的重大决策，是决定当代中国命运的关键一招。",a:"打开门窗引进来、走出去，把经济这潭水搅活。"},
+  "社会主义市场经济":{g:"邓小平理论",d:"社会主义制度下的市场经济，市场在资源配置中起决定性作用，同时更好发挥政府作用。",a:"让市场这只看不见的手分配资源，政府这只看得见的手守住底线。"},
+  "三个有利于":{g:"邓小平理论",d:"判断改革和各方面工作是非得失的标准：是否有利于发展社会主义社会生产力、增强综合国力、提高人民生活水平。",a:"改革好不好，用三把尺子量：生产力、国力、生活水平。"},
+  "一国两制":{g:"邓小平理论",d:"在一个中国前提下，国家主体实行社会主义，香港、澳门保持资本主义制度长期不变，是实现祖国和平统一的方针。",a:"一个国家，两套制度，港澳保持原来的活法。"},
+  "社会主义初级阶段基本路线":{g:"邓小平理论",d:"领导和团结全国各族人民，以经济建设为中心，坚持四项基本原则，坚持改革开放，自力更生，艰苦创业，为建设社会主义现代化强国而奋斗，简称一个中心、两个基本点。",a:"一个中心加两个支点：经济建设是核心，四项基本原则和改革开放是两翼。"},
+  "四项基本原则":{g:"邓小平理论",d:"坚持社会主义道路、人民民主专政、中国共产党的领导、马列主义毛泽东思想，是立国之本。",a:"国家的四根定海神针，动摇了就走不稳。"},
+  "三步走战略":{g:"邓小平理论",d:"邓小平提出的现代化发展战略：第一步解决温饱，第二步达到小康，第三步基本实现现代化。",a:"分三段跑：先吃饱、再小康、最后现代化。"},
+  "三个代表重要思想":{g:"三个代表",d:"中国共产党必须始终代表中国先进生产力的发展要求、先进文化的前进方向、最广大人民的根本利益。",a:"党要当好三个代表：生产力、文化、人民利益。"},
+  "立党为公执政为民":{g:"三个代表",d:"中国共产党的根本执政理念：建党不是为了自己，执政是为了人民。",a:"权力和职位是替人民管的，不是给自己用的。"},
+  "科学发展观":{g:"科学发展观",d:"第一要义是发展，核心是以人为本，基本要求是全面协调可持续，根本方法是统筹兼顾。",a:"不只要跑得快，还要跑得稳、跑得匀、跑得长远。"},
+  "以人为本":{g:"科学发展观",d:"把人民作为发展的根本目的、根本动力和衡量标准，是科学发展观的核心。",a:"发展的出发点和落脚点都是人，不是冷冰冰的数字。"},
+  "全面协调可持续":{g:"科学发展观",d:"各方面、各环节发展要相互促进，人与自然相和谐，保证发展永续，是科学发展观的基本要求。",a:"发展不是单科冒进，而是全科及格、后劲不断。"},
+  "统筹兼顾":{g:"科学发展观",d:"统筹城乡、区域、经济社会、人与自然、国内国际等各方面关系，是科学发展观的根本方法。",a:"弹钢琴：十个指头都要动，分清主次、协调用力。"},
+  "和谐社会":{g:"科学发展观",d:"社会各阶层、各方面利益协调，安定有序、充满活力的发展目标。",a:"社会这台机器各个齿轮咬合顺畅，不卡壳、不冒烟。"},
+  "习近平新时代中国特色社会主义思想":{g:"新时代思想",d:"当代中国马克思主义、二十一世纪马克思主义，是马克思主义中国化时代化新的飞跃，是党和人民实践经验和集体智慧的结晶。",a:"新时代的总钥匙，回答新时代坚持和发展什么样的中国特色社会主义。"},
+  "新时代":{g:"新时代思想",d:"中国特色社会主义进入新时代，意味着近代以来久经磨难的中华民族迎来了从站起来、富起来到强起来的伟大飞跃。",a:"国家发展到了新阶段：从追赶者变成并跑者、领跑者。"},
+  "社会主要矛盾":{g:"新时代思想",d:"新时代我国社会主要矛盾是人民日益增长的美好生活需要和不平衡不充分的发展之间的矛盾。",a:"人民想要更好的生活，但发展还不够均衡、不够充分。"},
+  "四个全面":{g:"新时代思想",d:"全面建设社会主义现代化国家、全面深化改革、全面依法治国、全面从严治党，是新时代的战略布局。",a:"四驾马车并驾齐驱：目标、动力、法治、保障。"},
+  "五位一体":{g:"新时代思想",d:"经济建设、政治建设、文化建设、社会建设、生态文明建设五位一体总体布局。",a:"国家的五根支柱，缺一根都会歪。"},
+  "新发展理念":{g:"新时代思想",d:"创新、协调、绿色、开放、共享的发展理念，是新时代发展的指导原则。",a:"五盏指路明灯：创新、协调、绿色、开放、共享。"},
+  "新发展格局":{g:"新时代思想",d:"以国内大循环为主体、国内国际双循环相互促进的发展格局。",a:"主场为主、内外联动，自己转得动，也和世界连通。"},
+  "高质量发展":{g:"新时代思想",d:"以满足人民日益增长的美好生活需要为根本目的，体现创新协调绿色开放共享发展理念的发展，是全面建设社会主义现代化国家的首要任务。",a:"不看跑得多快，看跑得多好、多稳、多可持续。"},
+  "中国式现代化":{g:"新时代思想",d:"中国共产党领导的社会主义现代化，具有人口规模巨大、全体人民共同富裕、物质文明和精神文明相协调、人与自然和谐共生、走和平发展道路的特征。",a:"我们自己的现代化路子，不照搬别国模式。"},
+  "全过程人民民主":{g:"新时代思想",d:"人民依法通过各种途径和形式管理国家事务、管理经济和文化事业、管理社会事务，是最广泛、最真实、最管用的民主。",a:"民主不只体现在投票那一天，而是贯穿决策、执行、监督全过程。"},
+  "人类命运共同体":{g:"新时代思想",d:"倡导各国超越狭隘利益，建设持久和平、普遍安全、共同繁荣、开放包容、清洁美丽的世界，是中国提出的重要理念。",a:"全人类坐在同一条船上，风浪来了谁也躲不开。"},
+  "共同富裕":{g:"新时代思想",d:"全体人民通过辛勤劳动和相互帮助普遍达到生活富裕富足、精神自信自强、环境宜居宜业，是社会主义的本质要求。",a:"不是劫富济贫，而是先把蛋糕做大，再让大家都分到。"},
+  "四个意识":{g:"新时代思想",d:"政治意识、大局意识、核心意识、看齐意识。",a:"看事情、做事情先站对位置、对准方向。"},
+  "四个自信":{g:"新时代思想",d:"中国特色社会主义道路自信、理论自信、制度自信、文化自信。",a:"对自己走的路、讲的理、定的制、传的文有底气。"},
+  "两个确立":{g:"新时代思想",d:"确立习近平同志党中央的核心、全党的核心地位，确立习近平新时代中国特色社会主义思想的指导地位。",a:"领导核心和指导思想都明确下来，全党有了主心骨。"},
+  "两个维护":{g:"新时代思想",d:"坚决维护习近平总书记党中央的核心、全党的核心地位，坚决维护党中央权威和集中统一领导。",a:"思想上政治上行动上同党中央保持高度一致。"},
+  "全面深化改革":{g:"新时代思想",d:"推进国家治理体系和治理能力现代化，总目标是完善和发展中国特色社会主义制度。",a:"把制度这台机器不断调校，让它更顺、更管用。"},
+  "全面依法治国":{g:"新时代思想",d:"建设中国特色社会主义法治体系、建设社会主义法治国家，是党领导人民治理国家的基本方略。",a:"凡事按法律办，权力关进制度的笼子。"},
+  "全面从严治党":{g:"新时代思想",d:"坚持和加强党的全面领导，坚持党要管党、全面从严治党，是四个全面战略布局的重要组成部分。",a:"管党治党不松手，自己先过硬才能带好队伍。"},
+  "脱贫攻坚":{g:"新时代思想",d:"消除绝对贫困的攻坚战，2020年底中国现行标准下农村贫困人口全部脱贫，历史性解决了绝对贫困问题。",a:"把最困难的那批人一个不落地拉上岸。"},
+  "乡村振兴":{g:"新时代思想",d:"按照产业兴旺、生态宜居、乡风文明、治理有效、生活富裕的总要求，推进农业农村现代化。",a:"让农村不仅产量高，还宜居、有活力、能留住人。"},
+  "新质生产力":{g:"新时代思想",d:"由技术革命性突破、生产要素创新性配置、产业深度转型升级而催生的先进生产力，以科技创新为主导。",a:"不是靠多加人多加设备，而是靠科技换赛道。"},
+  "总体国家安全观":{g:"新时代思想",d:"以人民安全为宗旨、以政治安全为根本、以经济安全为基础，统筹发展和安全的国家安全理念。",a:"安全不只是国防，还包括经济、网络、生态等方方面面。"},
+  "生态文明建设":{g:"新时代思想",d:"把生态文明建设纳入五位一体总体布局，坚持绿水青山就是金山银山。",a:"环境不是发展的代价，它就是发展本身。"},
+  "绿水青山就是金山银山":{g:"新时代思想",d:"习近平提出的生态文明理念，强调保护生态环境就是保护生产力、改善生态环境就是发展生产力。",a:"好环境本身就是财富，别拿它换一时的钱。"},
+  "健康中国":{g:"新时代思想",d:"把人民健康放在优先发展的战略地位，全方位全周期保障人民健康。",a:"从治病转向防病，让人一辈子都少生病、活得长。"},
+  "党的自我革命":{g:"新时代思想",d:"党自我净化、自我完善、自我革新、自我提高，是跳出历史周期率的第二个答案。",a:"自己给自己动手术，把坏掉的细胞切除。"},
+  "中国精神":{g:"新时代思想",d:"以爱国主义为核心的民族精神和以改革创新为核心的时代精神，是中华民族生生不息的精神动力。",a:"民族的精气神：爱国是根，创新是翼。"},
+  "社会主义核心价值观":{g:"新时代思想",d:"富强、民主、文明、和谐，自由、平等、公正、法治，爱国、敬业、诚信、友善，是当代中国价值观念的集中表达。",a:"国家、社会、个人三个层面的24字价值标尺。"},
+  "四个伟大":{g:"新时代思想",d:"伟大斗争、伟大工程、伟大事业、伟大梦想，其中起决定性作用的是党的建设新的伟大工程。",a:"四件大事一起抓，党建是关键那件。"},
+  "人类文明新形态":{g:"新时代思想",d:"中国式现代化创造的人类文明新形态，为世界文明发展提供了新选择。",a:"现代化不止一种写法，中国写出了新的一种。"},
+  "供给侧结构性改革":{g:"新时代思想",d:"从提高供给质量出发，用改革的办法推进结构调整，更好满足人民日益增长的美好生活需要。",a:"不是缺东西，而是好东西不够，得把生产端升级。"},
+  "新发展阶段":{g:"新时代思想",d:"全面建设社会主义现代化国家、向第二个百年奋斗目标进军的阶段，是我国发展的一个新的历史方位。",a:"完成脱贫和小康后，开始冲刺现代化的新赛段。"}
+};
+var MG_TERM_ALIAS={
+  "初级阶段":"社会主义初级阶段",
+  "基本路线":"社会主义初级阶段基本路线",
+  "主要矛盾":"社会主要矛盾",
+  "市场经济":"社会主义市场经济",
+  "三个代表":"三个代表重要思想",
+  "科学发展观的基本要求":"全面协调可持续"
+};
+for(var ak in MG_TERM_ALIAS){ if(MG_TERMS[MG_TERM_ALIAS[ak]] && !MG_TERMS[ak]) MG_TERMS[ak]=MG_TERMS[MG_TERM_ALIAS[ak]]; }
+var MG_TERM_BASE=Object.keys(MG_TERMS);
+var MG_TERM_KEYS=MG_TERM_BASE.slice().sort(function(a,b){ return b.length-a.length; });
+function mgEscRx(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
+/* T()：纯文本自动标注词条——先转义再标注；长词优先 + 占位符，避免嵌套包裹 */
+function T(text){
+  var s=esc(text==null?"":text);
+  if(!s) return s;
+  var found=[];
+  MG_TERM_KEYS.forEach(function(n){
+    if(s.indexOf(n)<0) return;
+    s=s.replace(new RegExp(mgEscRx(n),"g"),function(){ found.push(n); return "\u0001"+(found.length-1)+"\u0002"; });
+  });
+  if(!found.length) return s;
+  return s.replace(/\u0001(\d+)\u0002/g,function(m,i){
+    var n=found[+i];
+    return '<span class="term" onclick="showTerm(event,\''+n.replace(/\\/g,"\\\\").replace(/'/g,"\\'")+'\')">'+n+"</span>";
+  });
+}
+function showTerm(ev,name){
+  if(ev){ if(ev.stopPropagation) ev.stopPropagation(); if(ev.preventDefault) ev.preventDefault(); }
+  var t=MG_TERMS[name];
+  if(!t) return;
+  var h=['<div class="row"><h3>'+esc(name)+'</h3><span style="flex:1"></span><span class="tag">'+esc(t.g)+'</span><button class="btn sub sm" onclick="closeTerm()">关闭 ✕</button></div>'];
+  h.push('<div class="def">'+t.d+"</div>");
+  if(t.a) h.push('<div class="anal"><b>打个比方：</b>'+t.a+"</div>");
+  $("#termPop").innerHTML=h.join("");
+  $("#termMask").style.display="block";
+  $("#termPop").style.display="block";
+}
+function closeTerm(){ $("#termMask").style.display="none"; $("#termPop").style.display="none"; }
+var mgTermCat="",mgTermQ="";
+function setTermCat(c){ mgTermCat=(c===mgTermCat?"":c); renderTerms(); }
+function onTermSearch(v){
+  mgTermQ=v||""; renderTerms();
+  var el=$("#termSearch");
+  if(el){ el.focus(); if(el.setSelectionRange){ try{ el.setSelectionRange(el.value.length,el.value.length); }catch(e){} } }
+}
+function mgTermCats(){ var m={}; MG_TERM_BASE.forEach(function(k){ m[MG_TERMS[k].g]=(m[MG_TERMS[k].g]||0)+1; }); return m; }
+function renderTerms(){
+  var h=[],cats=mgTermCats();
+  h.push('<div class="card"><h2>名词表 · 点开就懂</h2>');
+  h.push('<div class="muted">文中带 <span class="term" style="cursor:default">红色虚线</span> 的词都能点开看解释。这里可按分类筛、按名字搜，共收录 '+MG_TERM_BASE.length+' 条。</div>');
+  h.push('<div class="row" style="margin-top:12px"><input type="text" id="termSearch" placeholder="搜索名词，如：新民主主义革命、全过程人民民主……" value="'+esc(mgTermQ)+'" oninput="onTermSearch(this.value)"></div>');
+  h.push('<div class="row" style="margin-top:10px">');
+  h.push('<span class="term-cat'+(mgTermCat===""?" on":"")+'" onclick="setTermCat(\'\')">全部（'+MG_TERM_BASE.length+'）</span>');
+  Object.keys(cats).forEach(function(c){ h.push('<span class="term-cat'+(mgTermCat===c?" on":"")+'" onclick="setTermCat(\''+esc(c)+'\')">'+esc(c)+'（'+cats[c]+'）</span>'); });
+  h.push('</div></div>');
+  var list=[];
+  MG_TERM_BASE.forEach(function(k){ var t=MG_TERMS[k]; if(mgTermCat&&t.g!==mgTermCat) return; if(mgTermQ&&k.indexOf(mgTermQ)<0&&t.d.indexOf(mgTermQ)<0) return; list.push([k,t]); });
+  h.push('<div class="card"><h2>共 '+list.length+' 条</h2>');
+  if(!list.length) h.push('<div class="muted">没有匹配的名词，换个词试试。</div>');
+  list.forEach(function(p){
+    h.push('<div class="term-card" onclick="showTerm(event,\''+p[0].replace(/\\/g,"\\\\").replace(/'/g,"\\'")+'\')">');
+    h.push('<div class="row"><span class="nm">'+esc(p[0])+'</span><span class="tag">'+esc(p[1].g)+'</span></div>');
+    h.push('<div class="ds">'+esc(p[1].d.slice(0,72))+(p[1].d.length>72?"…":"")+'</div></div>');
+  });
+  h.push('</div>');
+  $("#termBox").innerHTML=h.join("");
+}
+/* ===== MG_TERMS_V1_END ===== */
 function toast(t){ var e=$("#toast"); e.textContent=t; e.style.display="block"; clearTimeout(e._t); e._t=setTimeout(()=>e.style.display="none",1600); }
 function qid(q){ return q.ch+"|"+q.type+"|"+q.num; }
 function kpid(chKey,i){ return chKey+"|"+i; }
@@ -654,11 +826,11 @@ function buildQ(q){
   var tagCls = q.type==="多选题" ? "tag multi" : "tag";
   var optsHtml = "";
   ["A","B","C","D"].forEach(function(L){
-    if(q.opts && q.opts[L]!=null) optsHtml += '<div class="opt" data-l="'+L+'"><span class="lt">'+L+'</span><span>'+esc(q.opts[L])+'</span></div>';
+    if(q.opts && q.opts[L]!=null) optsHtml += '<div class="opt" data-l="'+L+'"><span class="lt">'+L+'</span><span>'+T(q.opts[L])+'</span></div>';
   });
   box.innerHTML =
-    '<div class="qhead"><span class="'+tagCls+'">'+esc(q.type)+'</span><span class="chname">'+esc(q.ch)+'</span><span class="num">第 '+q.num+' 题</span></div>'+
-    '<div class="stem">'+esc(q.stem)+'</div>'+
+    '<div class="qhead"><span class="'+tagCls+'">'+esc(q.type)+'</span><span class="chname">'+T(q.ch)+'</span><span class="num">第 '+q.num+' 题</span></div>'+
+    '<div class="stem">'+T(q.stem)+'</div>'+
     '<div class="opts">'+optsHtml+'</div>'+
     '<div class="act"><span class="tip">'+(q.type==="多选题"?"多选题：勾选完毕停止操作即自动判卷；也可点这里":"单选题：点选项即自动判卷")+'</span>'+
       '<button class="btn sub sm act-now hidden">对答案</button>'+
@@ -680,8 +852,8 @@ function buildQ(q){
     fb.className = "feedback "+(correct?"ok":"bad");
     fb.style.display = "block";
     fb.innerHTML = '<div class="verdict">'+(correct?"✓ 回答正确":"✗ 回答错误")+'</div>'+
-      '<div class="ansline">'+esc(ansLine)+'</div>'+
-      '<div class="why">解析：'+esc(q.why||"")+'</div>';
+      '<div class="ansline">'+T(ansLine)+'</div>'+
+      '<div class="why">解析：'+T(q.why||"")+'</div>';
     box.querySelector(".act-now").classList.add("hidden");
     box.querySelector(".act-retry").classList.remove("hidden");
   }
@@ -724,13 +896,13 @@ function buildQ(q){
 function buildCard(c, i){
   var id = "card|"+i;
   var box = document.createElement("div"); box.className="bkcard bkflip";
-  var ansHtml = (c.a||[]).map(function(x){return "<li>"+esc(x)+"</li>";}).join("");
+  var ansHtml = (c.a||[]).map(function(x){return "<li>"+T(x)+"</li>";}).join("");
   var head = '<div class="qhead"><span class="tag card-t">'+esc(c.type||"简答题")+'</span>'+
     '<span class="chname">简答 / 论述背诵卡</span><span class="num">第 '+(i+1)+' 张</span></div>';
   box.innerHTML =
     '<div class="bk-in">'+
       '<div class="bk-face bk-front">'+head+
-        '<div class="stem">'+esc(c.q)+'</div></div>'+
+        '<div class="stem">'+T(c.q)+'</div></div>'+
       '<div class="bk-face bk-back">'+head+
         '<div class="bk-ans"><ol>'+ansHtml+'</ol></div>'+
         '<div class="act"><button type="button" class="btn gho sm bk-known">记住了</button>'+
@@ -776,14 +948,14 @@ function chapQuestions(key){
 }
 function tocHtml(c){
   return c.toc.map(function(s){
-    return '<div class="sec">'+esc(s[0])+(s[2]?' <span class="p">/ '+s[2]+'</span>':'')+'</div>'+
-      (s[1]||[]).map(function(it){ return '<div class="it">'+esc(it[0])+(it[1]?' <span class="p">/ '+it[1]+'</span>':'')+'</div>'; }).join("");
+    return '<div class="sec">'+T(s[0])+(s[2]?' <span class="p">/ '+s[2]+'</span>':'')+'</div>'+
+      (s[1]||[]).map(function(it){ return '<div class="it">'+T(it[0])+(it[1]?' <span class="p">/ '+it[1]+'</span>':'')+'</div>'; }).join("");
   }).join("");
 }
 function chapShell(tab, c, i, headExtra, bodyHtml){
   var el = document.createElement("div"); el.className="chap"+(ST.open[tab+"|"+c.key]?" open":"");
   el.innerHTML =
-    '<div class="hd"><span class="no">'+esc(c.no)+'</span><span class="nm">'+esc(c.title)+'</span>'+
+    '<div class="hd"><span class="no">'+T(c.no)+'</span><span class="nm">'+T(c.title)+'</span>'+
       (c.page?'<span class="pg">P'+c.page+'</span>':'')+headExtra+'<span class="mini">▾</span></div>'+
     '<div class="bd">'+bodyHtml+'</div>';
   el.querySelector(".hd").onclick=function(){
@@ -807,7 +979,7 @@ function renderSkeleton(){
   CH.forEach(function(c,i){
     var L=LEARN[c.key]||{};
     var body='<h3>课本目录</h3><div class="toc">'+tocHtml(c)+'</div>'+
-      '<h3>本章骨架</h3><div class="skel">'+esc(L.skeleton||"")+'</div>'+
+      '<h3>本章骨架</h3><div class="skel">'+T(L.skeleton||"")+'</div>'+
       '<div class="row" style="margin-top:12px"></div>';
     var el=chapShell("skeleton",c,i,'<span class="cnt">'+c.toc.length+' 节</span>',body);
     el.querySelector(".row").appendChild(goBtn("去「② 填血肉」学本章知识卡 →","flesh"));
@@ -828,10 +1000,10 @@ function renderFlesh(){
       var on=!!ST.passed[kpid(c.key,ci)];
       inner+='<div class="kp'+(on?' passed':'')+'" data-k="'+ci+'">'+
         '<span class="pass'+(on?' on':'')+'">'+(on?'✓ 已过':'○ 标已过')+'</span>'+
-        '<div class="t">'+esc(cards.indexOf(k)+1)+'. '+esc(k.t)+'</div>'+
-        '<div class="b">'+esc(k.b)+'</div>'+
-        '<div class="ask">左栏自问：'+esc(k.ask)+'</div>'+
-        '<div class="one">一句话：'+esc(k.one)+'</div></div>';
+        '<div class="t">'+esc(cards.indexOf(k)+1)+'. '+T(k.t)+'</div>'+
+        '<div class="b">'+T(k.b)+'</div>'+
+        '<div class="ask">左栏自问：'+T(k.ask)+'</div>'+
+        '<div class="one">一句话：'+T(k.one)+'</div></div>';
     });
     var body='<h3>本章知识卡片 <span class="mini">（'+cards.length+' 张）</span></h3>'+inner+
       '<div class="row" style="margin-top:12px"></div>';
@@ -862,7 +1034,7 @@ function renderExam(){
   CH.forEach(function(c,i){
     var qs=chapQuestions(c.key), L=LEARN[c.key]||{}, cards=L.cards||[];
     var kpLine=cards.length
-      ? '<div class="kp-map"><b>本章对应知识卡（'+cards.length+'）：</b>'+cards.map(function(k){return esc(k.t);}).join(' · ')+'</div>'
+      ? '<div class="kp-map"><b>本章对应知识卡（'+cards.length+'）：</b>'+cards.map(function(k){return T(k.t);}).join(' · ')+'</div>'
       : '';
     var body=qs.length
       ? '<h3>本章抽选练习 <span class="mini">（'+qs.length+' 题，点开全部铺开，选完自动判）</span></h3>'+kpLine+'<div class="chap-q"></div><div class="row" style="margin-top:10px"></div>'
@@ -906,7 +1078,7 @@ function renderReview(){
   if(!items.length){ box.innerHTML='<div class="empty">复习队列还是空的。<br><br>去「② 填血肉」把知识卡标成「✓ 已过」，或到「③ 闭卷考」做题，标记过的卡和做错的题会按 1/3/7/14/30 天排到这里。</div>'; return; }
   items.forEach(function(it){
     var el=document.createElement("div"); el.className="rv";
-    el.innerHTML='<div class="bd"><b>'+esc(it.title)+'</b><div class="mini">'+esc(it.ch)+' · '+esc(it.text)+'</div></div>'+
+    el.innerHTML='<div class="bd"><b>'+T(it.title)+'</b><div class="mini">'+esc(it.ch)+' · '+T(it.text)+'</div></div>'+
       '<span class="due">'+(it.type==="kp"?(it.overdue?"今日到期":"第 "+it.gap+" 天复习"):"错题重做")+'</span>'+
       (it.type==="kp"?'<button class="btn sub sm rv-done">复习完成</button>':'<button class="btn sub sm rv-go">去重做</button>');
     if(it.type==="kp") el.querySelector(".rv-done").onclick=function(){
@@ -1038,7 +1210,7 @@ function updateStats(){
   $("#stRate").textContent=done? Math.round(right/done*100)+"%":"—";
   $("#rushStat").textContent="已判 "+done+" / "+DATA.questions.length+"　答对 "+right+"　正确率 "+(done?Math.round(right/done*100)+"%":"—");
 }
-var TABS=["rush","skeleton","flesh","exam","review","weekly","data"];
+var TABS=["rush","skeleton","flesh","exam","review","weekly","data","terms"];
 function switchTab(t){
   document.querySelectorAll("#nav button").forEach(function(b){ b.classList.toggle("on", b.dataset.tab===t); });
   document.querySelectorAll(".pane").forEach(function(p){ p.classList.toggle("on", p.id==="pane-"+t); });
@@ -1049,6 +1221,7 @@ function switchTab(t){
   if(t==="review") renderReview();
   if(t==="weekly") renderWeekly();
   if(t==="data") renderData();
+  if(t==="terms") renderTerms();
   updateStats();
   try{ history.replaceState(null,"","#"+t); }catch(e){}
 }
@@ -1285,11 +1458,11 @@ if(location.hash){ var t=location.hash.replace("#",""); if(TABS.indexOf(t)>=0) s
   });
 
   /* Alt + 1~7 快速切页签，输入框内不触发 */
-  var TABS = ['rush','skeleton','flesh','exam','review','weekly','data'];
+  var TABS = ['rush','skeleton','flesh','exam','review','weekly','data','terms'];
   document.addEventListener('keydown', function(e){
     if(!e.altKey) return;
     var k = parseInt(e.key,10);
-    if(k >= 1 && k <= 7){
+    if(k >= 1 && k <= 8){
       e.preventDefault();
       window.switchTab(TABS[k-1]);
       window.scrollTo(0,0);
