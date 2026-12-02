@@ -458,13 +458,17 @@ nav button.on:after{background:#fff;opacity:.9}
 .db-foot{font-size:10.5px;color:var(--mu);margin-top:12px;line-height:1.7}
 @media (max-width:760px){.db-grid{grid-template-columns:1fr;gap:16px}.db-gauge{margin:0 auto}}
 
-/* E. 卡片扫光（源自采样台 shinesweep，hover 触发一次） */
+/* E. 卡片扫光：transform + 一次性触发，避免 left 重排与手机 sticky hover 卡住 */
 .card,.chap{overflow:hidden}
-.card:before,.chap:before{content:"";position:absolute;top:-60%;bottom:-60%;left:-70%;width:36%;
+.card:before,.chap:before{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:36%;
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);
-  transform:skewX(-24deg);pointer-events:none;z-index:1}
-.card:hover:before,.chap:hover:before{animation:dbSweep .85s ease-out}
-@keyframes dbSweep{to{left:130%}}
+  transform:skewX(-24deg) translate3d(-120%,0,0);
+  pointer-events:none;z-index:1;opacity:0}
+.card.db-sweep:before,.chap.db-sweep:before{opacity:1;animation:dbSweep .85s ease-out}
+@keyframes dbSweep{
+  from{transform:skewX(-24deg) translate3d(-120%,0,0)}
+  to{transform:skewX(-24deg) translate3d(360%,0,0)}
+}
 
 /* ===== 名词解释：可点词 + 浮层 ===== */
 .term{color:var(--ac);border-bottom:1px dashed var(--ac-line);cursor:pointer;padding:0 1px;border-radius:3px;transition:.12s}
@@ -1709,6 +1713,40 @@ if(location.hash){ var t=location.hash.replace("#",""); if(TABS.indexOf(t)>=0) s
     document.body.appendChild(b);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount); else mount();
+})();
+</script>
+
+<script>
+/* 卡片扫光：桌面进入 / 手机触摸各触发一次，播完立即移除类，避免 sticky hover 卡住 */
+(function(){
+  'use strict';
+  var RM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if(RM) return;
+  var SEL='.card,.chap', CLS='db-sweep';
+  function fire(el){
+    if(!el||el.classList.contains(CLS))return;
+    /* 先移除再加，保证连续触摸每次都从头播放 */
+    el.classList.remove(CLS);
+    void el.offsetWidth;
+    el.classList.add(CLS);
+    /* 兜底：动画事件丢失时也能复位，绝不留在半路 */
+    setTimeout(function(){ el.classList.remove(CLS); },1100);
+  }
+  function clear(e){
+    if(e.animationName==='dbSweep'&&e.target&&e.target.classList) e.target.classList.remove(CLS);
+  }
+  document.addEventListener('animationend',clear,true);
+  document.addEventListener('animationcancel',clear,true);
+  /* 桌面：进入卡片触发一次 */
+  document.addEventListener('mouseover',function(e){
+    var t=e.target&&e.target.closest?e.target.closest(SEL):null;
+    if(t&&!(e.relatedTarget&&t.contains(e.relatedTarget))) fire(t);
+  },true);
+  /* 触屏：触摸触发一次，不用 :hover */
+  document.addEventListener('touchstart',function(e){
+    var t=e.target&&e.target.closest?e.target.closest(SEL):null;
+    if(t) fire(t);
+  },{passive:true,capture:true});
 })();
 </script>
 </body>
