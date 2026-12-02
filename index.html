@@ -482,6 +482,84 @@ nav button.on:after{background:#fff;opacity:.9}
 .term-cat{background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:6px 14px;font-size:13.5px;cursor:pointer;color:var(--tx2)}
 .term-cat.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 </style>
+
+<style id="wb-theme-dark-v1">
+/* ========== 白天/黑夜主题覆盖层 ========== */
+html[data-theme="dark"]{
+  --bg:#14161c;--bg2:#1a1d25;--card:#1e212b;--card2:#191c24;
+  --bd:#2e3340;--bd2:#3a4050;
+  --tx:#e6e8f0;--tx2:#b0b6c8;--mu:#8b93a8;
+  --ac:#5eb9a6;--ac2:#6fd0ba;--ac-deep:#3d8f7f;--ac-soft:#1c3632;--ac-line:#2d5c54;
+  --am:#d9a558;--am-soft:#332b1c;
+  --bl:#6fa3d9;--bl-soft:#1c2b3d;
+  --rd:#e07168;--rd-soft:#3a201f;--gr:#5eb9a6;--gr-soft:#1c3632;
+  --gold:#d0ad5e;--gold-soft:#332c1b;
+  --ok:#4bbd92;--ok-bg:#16332a;--ok-line:#2c6b56;
+  --no:#e07168;--no-bg:#3a201f;--no-line:#7d3b37;
+  --sh:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.4);
+  --art-ink:#5eb9a6;--art-line:rgba(94,185,166,.38);
+  color-scheme:dark;
+}
+html[data-theme="dark"] body{
+  background:var(--bg)!important;color:var(--tx)!important;
+  background-image:none!important;
+}
+/* 卡片/容器：白底 → 深色 */
+html[data-theme="dark"] .card,html[data-theme="dark"] .course,html[data-theme="dark"] .chap,
+html[data-theme="dark"] .q-item,html[data-theme="dark"] .srs-item,html[data-theme="dark"] .kp,
+html[data-theme="dark"] .term-card,html[data-theme="dark"] .term-pop,html[data-theme="dark"] .stat,
+html[data-theme="dark"] .plan,html[data-theme="dark"] .lv,html[data-theme="dark"] .pcard,
+html[data-theme="dark"] .wcard,html[data-theme="dark"] .mcard,html[data-theme="dark"] .banner,
+html[data-theme="dark"] .stepbar,html[data-theme="dark"] .hint,html[data-theme="dark"] .box,
+html[data-theme="dark"] table,html[data-theme="dark"] th,html[data-theme="dark"] td,
+html[data-theme="dark"] input,html[data-theme="dark"] textarea,html[data-theme="dark"] select{
+  background:var(--card)!important;color:var(--tx)!important;border-color:var(--bd)!important;
+}
+html[data-theme="dark"] th{background:var(--card2)!important;color:var(--tx2)!important}
+html[data-theme="dark"] .card2,html[data-theme="dark"] .muted,
+html[data-theme="dark"] .sub,html[data-theme="dark"] .mini,html[data-theme="dark"] .note{
+  color:var(--tx2)!important
+}
+/* 内联白底补丁（属性选择器覆盖 inline style 需 !important） */
+html[data-theme="dark"] [style*="background:#fff" i],
+html[data-theme="dark"] [style*="background: #fff" i],
+html[data-theme="dark"] [style*="background:white" i],
+html[data-theme="dark"] [style*="background-color:#fff" i],
+html[data-theme="dark"] [style*="background:#ffffff" i]{
+  background:var(--card)!important
+}
+html[data-theme="dark"] [style*="color:#2a2724" i],
+html[data-theme="dark"] [style*="color:#2e2b26" i],
+html[data-theme="dark"] [style*="color:#332b28" i],
+html[data-theme="dark"] [style*="color:#1f2437" i],
+html[data-theme="dark"] [style*="color:#333" i],
+html[data-theme="dark"] [style*="color:#000" i]{
+  color:var(--tx)!important
+}
+/* 常见标题硬编码深色 */
+html[data-theme="dark"] h1,html[data-theme="dark"] h2,html[data-theme="dark"] h3,
+html[data-theme="dark"] h4,html[data-theme="dark"] .nm,html[data-theme="dark"] b,
+html[data-theme="dark"] strong{color:var(--tx)!important}
+/* 按钮：保留语义色，去掉白底 */
+html[data-theme="dark"] button,html[data-theme="dark"] .btn{
+  background:var(--card2)!important;color:var(--tx)!important;border-color:var(--bd)!important
+}
+html[data-theme="dark"] .btn.primary,html[data-theme="dark"] button.primary,
+html[data-theme="dark"] .btn.go,html[data-theme="dark"] .hub-course .btn{
+  background:var(--ac)!important;color:#fff!important;border-color:var(--ac)!important
+}
+/* 进度条/标签保留彩色但降饱和 */
+html[data-theme="dark"] .tag,html[data-theme="dark"] .chip{background:var(--card2)!important;color:var(--tx2)!important;border-color:var(--bd)!important}
+/* 滚动条 */
+html[data-theme="dark"] ::-webkit-scrollbar{background:var(--bg)}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:6px}
+/* 主题切换按钮 */
+#wbThemeBtn{position:fixed;right:18px;bottom:18px;z-index:9997;width:44px;height:44px;
+  border-radius:50%;border:1px solid var(--bd2,#3a4050);background:var(--card,#1e212b);
+  color:var(--tx,#e6e8f0);font-size:19px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.18);
+  display:grid;place-items:center;transition:transform .15s,border-color .15s}
+#wbThemeBtn:hover{transform:scale(1.08);border-color:var(--ac,#5eb9a6)}
+</style>
 </head>
 <body>
 <div class="enter-screen" id="enterScreen" role="dialog" aria-label="进入学习页面">
@@ -562,6 +640,7 @@ nav button.on:after{background:#fff;opacity:.9}
   <button data-tab="weekly">⑤ 周复盘<small>元认知校准</small></button>
   <button data-tab="data">数据<small>备份导出 · 恢复</small></button>
   <button data-tab="terms">名词表<small>专有名词 · 点开就懂</small></button>
+  <button data-tab="memory">辅助记忆<small>讲人话 · 上手用</small></button>
 </nav>
 
 <!-- ============ 期末冲刺刷（整站题库迁入，置顶） ============ -->
@@ -634,7 +713,15 @@ nav button.on:after{background:#fff;opacity:.9}
   <div id="termBox"></div>
 </div>
 
-<footer>毛概站 · 零依赖单文件，双击即用 · 学习进度保存在本浏览器<span class="foot-note">视觉为原创抽象设计，未使用党旗、国旗、国徽等官方标志标准图样 · Alt + 1~8 快速切换页签</span>
+<!-- ============ 辅助记忆 ============ -->
+<div class="pane" id="pane-memory">
+  <div class="stepbar"><b>辅助记忆 · 讲人话 + 上手用</b><span>原来七步里的第 5、6 步，合并成一个板块：先用费曼法把知识讲出来，再拿真题把它用出来。</span></div>
+  <div class="hint">「讲人话」每章一个输出框 + 参考讲法；「上手用」每章一条迁移任务 + 一键做题。内容自动保存在本浏览器。</div>
+  <div id="mem-feynman"></div>
+  <div id="mem-apply"></div>
+</div>
+
+<footer>毛概站 · 零依赖单文件，双击即用 · 学习进度保存在本浏览器<span class="foot-note">视觉为原创抽象设计，未使用党旗、国旗、国徽等官方标志标准图样 · Alt + 1~9 快速切换页签</span>
   <div class="dev-sign" style="text-align:center;margin-top:10px;font-size:12.5px;color:var(--mu,#928780);letter-spacing:.08em">开发者：不觉</div></footer>
 </div>
 <div class="term-mask" id="termMask" onclick="closeTerm()"></div>
@@ -792,6 +879,47 @@ function onTermSearch(v){
   if(el){ el.focus(); if(el.setSelectionRange){ try{ el.setSelectionRange(el.value.length,el.value.length); }catch(e){} } }
 }
 function mgTermCats(){ var m={}; MG_TERM_BASE.forEach(function(k){ m[MG_TERMS[k].g]=(m[MG_TERMS[k].g]||0)+1; }); return m; }
+/* ===== MG_MEMORY_V1_START 辅助记忆（原讲人话+上手用合并） ===== */
+function renderFeynmanBlock(){
+  var box=$("#mem-feynman"); box.innerHTML="";
+  CH.forEach(function(c,i){
+    var L=LEARN[c.key]||{}, cards=L.cards||[], f=ST.feyn[c.key]||{text:"",stuck:false};
+    var ref='<ol>'+cards.map(function(k){return "<li>"+esc(k.one)+"</li>";}).join("")+'</ol>';
+    var body='<div class="card" style="margin-top:14px"><h3>本章任务</h3><div class="muted">'+esc(L.feynman||"")+'</div>'+
+      '<div class="row" style="margin-top:10px"><button class="btn sub sm fy-ref">参考讲法（'+cards.length+' 条）</button><button class="btn sub sm fy-back">回「② 填血肉」</button></div>'+
+      '<div class="ref">'+ref+'</div>'+
+      '<textarea rows="4" placeholder="用你自己的话把这一章讲出来……">'+esc(f.text)+'</textarea>'+
+      '<div class="row" style="margin-top:8px"><label class="mini"><input type="checkbox" style="width:auto" '+(f.stuck?"checked":"")+'> 讲卡了（标记盲区）</label><span style="flex:1"></span><span class="mini">'+(f.text?f.text.length+" 字":"未输出")+'</span></div></div>';
+    var el=chapShell("feynman",c,i,'<span class="cnt">'+(f.text?"已输出":"待输出")+'</span>',body);
+    var ta=el.querySelector("textarea"), ck=el.querySelector("input[type=checkbox]");
+    ta.oninput=function(){ ST.feyn[c.key]={text:ta.value,stuck:ck.checked}; save(); };
+    ck.onchange=function(){ ST.feyn[c.key]={text:ta.value,stuck:ck.checked}; save(); };
+    el.querySelector(".fy-ref").onclick=function(){ el.querySelector(".ref").classList.toggle("on"); };
+    el.querySelector(".fy-back").onclick=function(){ switchTab("flesh"); window.scrollTo(0,0); };
+    box.appendChild(el);
+  });
+}
+
+function renderApplyBlock(){
+  var box=$("#mem-apply"); box.innerHTML="";
+  CH.forEach(function(c,i){
+    var L=LEARN[c.key]||{}, qs=DATA.questions.filter(function(q){return q.ch===c.key;});
+    var body='<div class="card" style="margin-top:14px"><h3>本章迁移任务</h3><div class="muted">'+esc(L.apply||"")+'</div>'+
+      '<div class="hint" style="margin:12px 0 0">本章题库共 '+qs.length+' 题。做题时先判断它考的是上面哪一张知识卡，再选答案；做完回「② 填血肉」核对。</div>'+
+      '<div class="row" style="margin-top:12px"></div></div>';
+    var el=chapShell("apply",c,i,'<span class="cnt">'+qs.length+' 题可练</span>',body);
+    var row=el.querySelector(".row");
+    row.appendChild(goBtn("去做本章全部题 →","rush",c.key));
+    row.appendChild(goBtn("去「③ 闭卷考」做抽选题 →","exam"));
+    box.appendChild(el);
+  });
+}
+
+function renderMemory(){
+  renderFeynmanBlock();
+  renderApplyBlock();
+}
+/* ===== MG_MEMORY_V1_END ===== */
 function renderTerms(){
   var h=[],cats=mgTermCats();
   h.push('<div class="card"><h2>名词表 · 点开就懂</h2>');
@@ -1211,7 +1339,7 @@ function updateStats(){
   $("#stRate").textContent=done? Math.round(right/done*100)+"%":"—";
   $("#rushStat").textContent="已判 "+done+" / "+DATA.questions.length+"　答对 "+right+"　正确率 "+(done?Math.round(right/done*100)+"%":"—");
 }
-var TABS=["rush","skeleton","flesh","exam","review","weekly","data","terms"];
+var TABS=["rush","skeleton","flesh","exam","review","weekly","data","terms","memory"];
 function switchTab(t){
   document.querySelectorAll("#nav button").forEach(function(b){ b.classList.toggle("on", b.dataset.tab===t); });
   document.querySelectorAll(".pane").forEach(function(p){ p.classList.toggle("on", p.id==="pane-"+t); });
@@ -1223,6 +1351,7 @@ function switchTab(t){
   if(t==="weekly") renderWeekly();
   if(t==="data") renderData();
   if(t==="terms") renderTerms();
+  if(t==="memory") renderMemory();
   updateStats();
   try{ history.replaceState(null,"","#"+t); }catch(e){}
 }
@@ -1459,11 +1588,11 @@ if(location.hash){ var t=location.hash.replace("#",""); if(TABS.indexOf(t)>=0) s
   });
 
   /* Alt + 1~7 快速切页签，输入框内不触发 */
-  var TABS = ['rush','skeleton','flesh','exam','review','weekly','data','terms'];
+  var TABS = ['rush','skeleton','flesh','exam','review','weekly','data','terms','memory'];
   document.addEventListener('keydown', function(e){
     if(!e.altKey) return;
     var k = parseInt(e.key,10);
-    if(k >= 1 && k <= 8){
+    if(k >= 1 && k <= 9){
       e.preventDefault();
       window.switchTab(TABS[k-1]);
       window.scrollTo(0,0);
@@ -1557,5 +1686,30 @@ if(location.hash){ var t=location.hash.replace("#",""); if(TABS.indexOf(t)>=0) s
 })();
 </script>
 
+
+<script id="wb-theme-js-v1">
+(function(){
+  function get(){ try{return localStorage.getItem('wb_theme')||'light';}catch(e){return 'light';} }
+  function set(t){ try{localStorage.setItem('wb_theme',t);}catch(e){} }
+  document.documentElement.setAttribute('data-theme',get());
+  window.WB_THEME_TOGGLE=function(){
+    var cur=document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light';
+    var next=cur==='dark'?'light':'dark';
+    document.documentElement.setAttribute('data-theme',next);
+    set(next);
+    var b=document.getElementById('wbThemeBtn');
+    if(b) b.textContent=next==='dark'?'☀️':'🌙';
+  };
+  function mount(){
+    if(document.getElementById('wbThemeBtn')) return;
+    var b=document.createElement('button');
+    b.id='wbThemeBtn'; b.type='button'; b.title='切换白天 / 黑夜模式';
+    b.textContent=document.documentElement.getAttribute('data-theme')==='dark'?'☀️':'🌙';
+    b.onclick=window.WB_THEME_TOGGLE;
+    document.body.appendChild(b);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount); else mount();
+})();
+</script>
 </body>
 </html>
